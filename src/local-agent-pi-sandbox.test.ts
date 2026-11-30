@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
+import { isBashRuntimeUnavailable } from "./test-support/bash.js";
 import {
   createUserNamespaceDenialDetector,
   isUserNamespaceDenied,
@@ -82,10 +83,24 @@ test("full-access bash receives the provider env", async (t) => {
   const bash = tools.get("bash");
   assert.ok(bash);
 
-  // SAFETY: The surrounding checks or construction already match this type.
-  const result = await bash.execute("provider-env-test", { command: "printf %s \"$DEVSPACE_PI_ENV_TEST\"" }) as {
-    content: Array<{ type: string; text?: string }>;
-  };
+  let result: { content: Array<{ type: string; text?: string }> };
+
+  try {
+    // SAFETY: The Pi bash tool returns content blocks as part of its tool result.
+    result = await bash.execute("provider-env-test", { command: "printf %s \"$DEVSPACE_PI_ENV_TEST\"" }) as {
+      content: Array<{ type: string; text?: string }>;
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (isBashRuntimeUnavailable(message)) {
+      t.skip("A Bash-compatible shell is required for this integration test.");
+
+      return;
+    }
+
+    throw error;
+  }
 
   assert.equal(result.content[0]?.text, "provider-env");
 });
