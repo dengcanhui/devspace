@@ -167,7 +167,7 @@ export class UpstreamMcpManager {
         { signal },
       );
     } catch (error) {
-      if (connection) {
+      if (connection && !signal.aborted) {
         this.connections.delete(server.name);
         await connection.client.close().catch(() => undefined);
       }
