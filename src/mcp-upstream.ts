@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import type { ServerContext } from "@modelcontextprotocol/server";
 import { jsonObject, optionalFields } from "./json-value.js";
 import type { JsonObject, WireInput } from "./json-value.js";
 import type { StdioMcpServerConfig } from "./config-schema.js";
@@ -73,7 +72,7 @@ export class UpstreamMcpManager {
       } catch (error) {
         logEvent(this.logging, "warn", "upstream_mcp_connect_failed", {
           server: server.name,
-          error: errorMessage(error),
+          error: error instanceof Error ? error.message : String(error),
         });
 
         return;
@@ -94,13 +93,13 @@ export class UpstreamMcpManager {
 
         try {
           const definition = toolDefinition(server, tool);
-          registerTool(exposedName, definition, (input, context) =>
-            this.forwardTool(server, tool, input, context.mcpReq.signal));
+          registerTool(exposedName, definition, (input, signal) =>
+            this.forwardTool(server, tool, input, signal));
         } catch (error) {
           logEvent(this.logging, "warn", "upstream_mcp_tool_registration_failed", {
             server: server.name,
             tool: tool.name,
-            error: errorMessage(error),
+            error: error instanceof Error ? error.message : String(error),
           });
         }
       }
@@ -133,6 +132,7 @@ export class UpstreamMcpManager {
     }
 
     const existing = this.connections.get(server.name);
+
     if (existing) return existing;
 
     const pending = this.connector(server);
@@ -168,6 +168,8 @@ export class UpstreamMcpManager {
         { signal },
       );
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
       if (connection && !signal.aborted) {
         this.connections.delete(server.name);
         await connection.client.close().catch(() => undefined);
@@ -176,14 +178,14 @@ export class UpstreamMcpManager {
       logEvent(this.logging, "warn", "upstream_mcp_tool_call_failed", {
         server: server.name,
         tool: tool.name,
-        error: errorMessage(error),
+        error: message,
       });
 
       return {
         isError: true,
         content: [{
           type: "text",
-          text: `Upstream MCP tool ${server.name}/${tool.name} failed: ${errorMessage(error)}`,
+          text: `Upstream MCP tool ${server.name}/${tool.name} failed: ${message}`,
         }],
       };
     }
@@ -266,6 +268,3 @@ function toolDefinition(
   };
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
