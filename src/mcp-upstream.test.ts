@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ServerContext } from "@modelcontextprotocol/server";
-import type { JsonObject } from "./json-value.js";
+import type { JsonObject, WireInput } from "./json-value.js";
 import type { LoggingConfig } from "./logger.js";
 import {
   UpstreamMcpManager,
@@ -30,6 +29,7 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
     args: [],
     env: {},
   };
+
   const tools: UpstreamMcpTool[] = [{
     name: "search_class",
     title: "Search class",
@@ -46,6 +46,7 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
     arguments: JsonObject;
     signal?: AbortSignal;
   }> = [];
+
   let closed = false;
 
   const client: UpstreamMcpClient = {
@@ -65,6 +66,7 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
   };
 
   const connection: UpstreamMcpConnection = { client, tools };
+
   const manager = new UpstreamMcpManager(
     [server],
     logging,
@@ -74,7 +76,7 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
   const registered: Array<{
     name: string;
     definition: JsonObject;
-    handler: (input: {} | null | undefined, context: ServerContext) => {} | null | undefined;
+    handler: (input: WireInput, signal: AbortSignal) => WireInput;
   }> = [];
 
   await manager.registerTools((name, definition, handler) => {
@@ -86,10 +88,8 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
   assert.deepEqual(registered[0]?.definition.inputSchema, tools[0]?.inputSchema);
 
   const signal = new AbortController().signal;
-  const result = await registered[0]!.handler(
-    { query: "MainActivity" },
-    { mcpReq: { signal } } as unknown as ServerContext,
-  );
+
+  const result = await registered[0]!.handler({ query: "MainActivity" }, signal);
 
   assert.deepEqual(calls, [{
     name: "search_class",
@@ -104,6 +104,7 @@ test("upstream MCP tools are namespaced and forwarded with the request signal", 
 
 test("disabled upstream MCP servers are not connected", async () => {
   let connectCount = 0;
+
   const manager = new UpstreamMcpManager(
     [{
       name: "jadx",
