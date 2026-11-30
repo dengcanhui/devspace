@@ -316,7 +316,7 @@ test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
 
   assert.equal(isJsonString(workspaceId), true);
 
-  await writeFile(join(context.project, "note.txt"), "before\\n");
+  await writeFile(join(context.project, "note.txt"), "before\n");
 
   const edited = await context.client.callTool({
     name: "edit",
@@ -328,7 +328,7 @@ test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
   });
 
   assert.equal(edited.isError, undefined);
-  assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\\n");
+  assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
 });
 
 test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
@@ -353,7 +353,7 @@ test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
   const errorText = result.content
     .filter((block) => block.type === "text")
     .map((block) => block.text)
-    .join("\\n");
+    .join("\n");
 
   if (isBashRuntimeUnavailable(errorText)) {
     t.skip("A working Bash installation is required; the detected WSL launcher has no /bin/bash.");
