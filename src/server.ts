@@ -147,8 +147,13 @@ function serverInstructions(
   config: ServerConfig,
   toolSurface: ToolSurface,
 ): string {
+  const upstreamServers = config.mcpServers.filter((server) => server.enabled);
+  const upstreamInstruction = upstreamServers.length > 0
+    ? ` Upstream MCP tools are forwarded with names prefixed by ${upstreamServers.map((server) => `mcp_${server.name}_`).join(", ")}.`
+    : "";
+
   if (config.experimentalCodeMode) {
-    return "Call open_workspace once per project or worktree, then use the returned Code Mode tool signatures to call workspace primitives through execute. Await relevant operations; use poll_execution for long-running scripts and cancel_execution when no longer needed. Call show_changes after file modifications.";
+    return "Call open_workspace once per project or worktree, then use the returned Code Mode tool signatures to call workspace primitives through execute. Await relevant operations; use poll_execution for long-running scripts and cancel_execution when no longer needed. Call show_changes after file modifications." + upstreamInstruction;
   }
 
   const artifactInstruction =
@@ -165,10 +170,6 @@ function serverInstructions(
 
   const agents = `Follow instructions returned by ${toolNames.openWorkspace}. Before working under a path listed in available_agents_files, use ${toolNames.read} to inspect that instruction file and follow it. `;
   const common = `Call ${toolNames.openWorkspace} when starting work in a project folder or isolated worktree without a usable workspace_id, then reuse the returned workspace_id for subsequent operations in that workspace.`;
-  const upstreamServers = config.mcpServers.filter((server) => server.enabled);
-  const upstreamInstruction = upstreamServers.length > 0
-    ? ` Upstream MCP tools are forwarded with names prefixed by ${upstreamServers.map((server) => `mcp_${server.name}_`).join(", ")}.`
-    : "";
 
   return `${common} ${toolSurface.instructions({ agents, skills })}${artifactInstruction}${showChangesInstruction}${upstreamInstruction}`;
 }
