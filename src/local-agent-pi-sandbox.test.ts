@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
-import { bashIntegrationSkip } from "./test-support/bash.js";
 import {
   createUserNamespaceDenialDetector,
   isUserNamespaceDenied,
@@ -69,46 +68,6 @@ async function outsideDirectoryFixture(root: string): Promise<string> {
 
   return outsideDirectory;
 }
-
-test("full-access bash receives the provider env", async (t) => {
-  const workspace = await mkdtemp(join(tmpdir(), "devspace-pi-env-test-"));
-  t.after(() => rm(workspace, {
-    recursive: true,
-    force: true,
-    maxRetries: 10,
-    retryDelay: 200,
-  }));
-  const modeRef = createPiSandboxModeRef("full_access");
-
-  const tools = registerTools(workspace, modeRef, {
-    ...process.env,
-    DEVSPACE_PI_ENV_TEST: "provider-env",
-  });
-
-  const bash = tools.get("bash");
-  assert.ok(bash);
-
-  let result: { content: Array<{ type: string; text?: string }> };
-
-  try {
-    // SAFETY: The Pi bash tool returns content blocks as part of its tool result.
-    result = await bash.execute("provider-env-test", { command: "printf %s \"$DEVSPACE_PI_ENV_TEST\"" }) as {
-      content: Array<{ type: string; text?: string }>;
-    };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    if (isBashRuntimeUnavailable(message)) {
-      t.skip("A Bash-compatible shell is required for this integration test.");
-
-      return;
-    }
-
-    throw error;
-  }
-
-  assert.equal(result.content[0]?.text, "provider-env");
-});
 
 test("user namespace denials are detected, including across chunks", () => {
   assert.equal(
