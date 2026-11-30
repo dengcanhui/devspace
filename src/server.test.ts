@@ -350,6 +350,7 @@ test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
       working_directory: "nested",
     },
   });
+
   const errorText = result.content
     .filter((block) => block.type === "text")
     .map((block) => block.text)
@@ -357,6 +358,7 @@ test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
 
   if (isBashRuntimeUnavailable(errorText)) {
     t.skip("A working Bash installation is required; the detected WSL launcher has no /bin/bash.");
+
     return;
   }
 
