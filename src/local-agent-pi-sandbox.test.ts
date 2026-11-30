@@ -72,7 +72,12 @@ async function outsideDirectoryFixture(root: string): Promise<string> {
 
 test("full-access bash receives the provider env", async (t) => {
   const workspace = await mkdtemp(join(tmpdir(), "devspace-pi-env-test-"));
-  t.after(() => rm(workspace, { recursive: true, force: true }));
+  t.after(() => rm(workspace, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 200,
+  }));
   const modeRef = createPiSandboxModeRef("full_access");
 
   const tools = registerTools(workspace, modeRef, {
