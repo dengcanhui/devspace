@@ -196,7 +196,7 @@ async function connectStdioMcpServer(
   const transport = new StdioClientTransport({
     command: server.command,
     args: server.args,
-    env: processEnvironment(server.env),
+    env: server.env,
     stderr: "inherit",
     ...optionalFields(server.cwd
       ? { cwd: resolve(expandHomePath(server.cwd)) }
@@ -244,16 +244,6 @@ async function connectStdioMcpServer(
     await client.close().catch(() => undefined);
     throw error;
   }
-}
-
-function processEnvironment(overrides: Record<string, string>): Record<string, string> {
-  const environment: Record<string, string> = {};
-
-  for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined) environment[key] = value;
-  }
-
-  return { ...environment, ...overrides };
 }
 
 function toolDefinition(
