@@ -332,7 +332,7 @@ test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
   assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
 });
 
-test("Claude bash tool accepts snake_case runtime inputs", { skip: bashIntegrationSkip }, async () => {
+test("Claude bash tool accepts snake_case runtime inputs", { skip: bashIntegrationSkip }, async (t) => {
   const context = await fixture(t, { surface: "claude", uiEnabled: false });
 
   const workspaceId = structuredContent(
