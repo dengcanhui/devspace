@@ -93,6 +93,7 @@ test("full-access bash receives the provider env", async (t) => {
   } catch (error) {
     if (error instanceof Error && isBashRuntimeUnavailable(error.message)) {
       t.skip("A working Bash installation is required; the detected WSL launcher has no /bin/bash.");
+
       return;
     }
 
