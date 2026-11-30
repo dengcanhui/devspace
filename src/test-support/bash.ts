@@ -1,9 +1,6 @@
-const MISSING_BASH_PATTERNS = [
-  /execvpe\(\/bin\/bash\) failed: No such file or directory/i,
-  /No bash shell found/i,
-  /spawn bash(?:\.exe)? ENOENT/i,
-];
-
-export function isBashRuntimeUnavailable(message: string): boolean {
-  return MISSING_BASH_PATTERNS.some((pattern) => pattern.test(message));
-}
+// Bash integration tests are opt-in on Windows because the default launcher may be the WSL shim.
+// Set DEVSPACE_RUN_BASH_INTEGRATION=1 when a working Bash runtime is configured.
+export const bashIntegrationSkip =
+  process.platform === "win32" && process.env.DEVSPACE_RUN_BASH_INTEGRATION !== "1"
+    ? "Bash integration tests are opt-in on Windows; set DEVSPACE_RUN_BASH_INTEGRATION=1 when Bash is configured."
+    : false;
