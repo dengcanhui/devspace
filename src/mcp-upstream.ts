@@ -121,7 +121,8 @@ export class UpstreamMcpManager {
     const settled = await Promise.allSettled(pendingConnections);
     await Promise.allSettled(
       settled
-        .filter((result) => result.status === "fulfilled")
+        .filter((result): result is PromiseFulfilledResult<UpstreamMcpConnection> =>
+          result.status === "fulfilled")
         .map((result) => result.value.client.close()),
     );
   }
