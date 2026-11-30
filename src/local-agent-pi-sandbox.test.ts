@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
-import { isBashRuntimeUnavailable } from "./test-support/bash.js";
+import { bashIntegrationSkip } from "./test-support/bash.js";
 import {
   createUserNamespaceDenialDetector,
   isUserNamespaceDenied,
