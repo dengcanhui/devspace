@@ -30,6 +30,20 @@ const toolsConfigSchema = z.object({
   }),
 }).strict().prefault({});
 
+const stdioMcpServerConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  command: z.string().trim().min(1),
+  args: z.array(z.string()).default([]),
+  cwd: z.string().trim().min(1).optional(),
+  env: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string()).default({}),
+}).strict();
+
+const mcpConfigSchema = z.object({
+  servers: z.record(z.string().regex(/^[a-z][a-z0-9_-]*$/), stdioMcpServerConfigSchema).default({}),
+}).strict().prefault({});
+
+export type StdioMcpServerConfig = z.output<typeof stdioMcpServerConfigSchema>;
+
 const uiConfigSchema = z.object({
   enabled: z.boolean().default(true),
 }).strict().prefault({});
@@ -91,6 +105,7 @@ export const devspaceConfigSchema = z.object({
   workspaces: workspacesConfigSchema,
   storage: storageConfigSchema,
   tools: toolsConfigSchema,
+  mcp: mcpConfigSchema,
   ui: uiConfigSchema,
   activity: activityConfigSchema,
   artifacts: artifactsConfigSchema,

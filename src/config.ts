@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import type { StdioMcpServerConfig } from "./config-schema.js";
 import { expandHomePath } from "./roots.js";
 import type { LoggingConfig } from "./logger.js";
 import type { OAuthConfig } from "./oauth-provider.js";
@@ -29,6 +30,7 @@ export interface ServerConfig extends AgentConfig {
   publicBaseUrl: string;
   /** Explicit `tools.mode`; when set it wins over host detection. */
   toolSurfaceOverride: "claude" | "codex" | undefined;
+  mcpServers: Array<StdioMcpServerConfig & { name: string }>;
   experimentalCodeMode: boolean;
   uiEnabled: boolean;
   activity: { enabled: boolean; maxTurns: number };
@@ -103,6 +105,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     allowedHosts: normalizeAllowedHosts(derivedAllowedHosts),
     publicBaseUrl,
     toolSurfaceOverride: stored.tools.mode,
+    mcpServers: Object.entries(stored.mcp.servers).map(([name, server]) => ({ name, ...server })),
     experimentalCodeMode: env.DEVSPACE_EXPERIMENTAL_CODE_MODE === "1",
     uiEnabled: stored.ui.enabled,
     activity: stored.activity,

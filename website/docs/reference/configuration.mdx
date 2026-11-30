@@ -37,6 +37,17 @@ changes, including allowed roots. Changes on disk do not hot-reload.
   "storage": { "stateDir": "~/.local/share/devspace" },
   // Optional: "codex" or "claude" gives every host that surface.
   // "tools": { "mode": "claude" },
+  "mcp": {
+    "servers": {
+      "jadx": {
+        "enabled": true,
+        "command": "python",
+        "args": ["-u", "server.py"],
+        "cwd": "D:/tools/jadx-mcp",
+        "env": { "PYTHONUNBUFFERED": "1" },
+      },
+    },
+  },
   "ui": { "enabled": true },
   "activity": { "enabled": true, "maxTurns": 200 },
   "artifacts": { "enabled": false, "maxFileBytes": 104857600 },
@@ -86,6 +97,14 @@ DevSpace picks the tool surface for each host. `tools.mode` (`codex` or
 `claude`) is an optional override that gives every host that surface — see
 [Tool surfaces](/connect/tool-surfaces). `ui.enabled: false` removes widget
 metadata but keeps `show_changes`.
+
+## Upstream MCP servers
+
+`mcp.servers` starts trusted local MCP servers as child processes using STDIO. Each key is a server namespace, such as `jadx`; DevSpace discovers its tools and exposes them as `mcp_<namespace>_<tool>`, for example `mcp_jadx_search_class`. The upstream process is started once and reused while DevSpace is running, even though DevSpace creates stateless HTTP MCP server instances for incoming requests.
+
+Each server entry requires `command` and accepts `args`, `cwd`, `env`, and `enabled`. `cwd` may use `~` and is resolved before launch. `env` is merged over DevSpace's inherited environment. STDIO stdout is reserved for MCP messages, so upstream servers must write logs to stderr. DevSpace inherits stderr so those logs remain visible in its terminal.
+
+For JADX MCP, leave its `--http` flag off so it uses its default STDIO transport. Start the JADX AI MCP Plugin first (the Python server connects to that plugin, normally on `127.0.0.1:8650`), then restart DevSpace after changing this configuration. Only configure MCP servers you trust: they run locally with the same operating-system permissions as DevSpace.
 
 ## Activity
 

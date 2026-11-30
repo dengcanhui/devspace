@@ -45,6 +45,7 @@ import {
   modernMcpAdapterErrorLogFields,
   type McpRegistrationTarget,
 } from "./mcp-modern-server.js";
+import { UpstreamMcpManager } from "./mcp-upstream.js";
 import { ProcessSessionManager } from "./process-sessions.js";
 import { createReviewCheckpointManager } from "./review-checkpoints.js";
 import { conversationScopeIdFromRequestMeta } from "./request-meta.js";
@@ -164,8 +165,12 @@ function serverInstructions(
 
   const agents = `Follow instructions returned by ${toolNames.openWorkspace}. Before working under a path listed in available_agents_files, use ${toolNames.read} to inspect that instruction file and follow it. `;
   const common = `Call ${toolNames.openWorkspace} when starting work in a project folder or isolated worktree without a usable workspace_id, then reuse the returned workspace_id for subsequent operations in that workspace.`;
+  const upstreamServers = config.mcpServers.filter((server) => server.enabled);
+  const upstreamInstruction = upstreamServers.length > 0
+    ? ` Upstream MCP tools are forwarded with names prefixed by ${upstreamServers.map((server) => `mcp_${server.name}_`).join(", ")}.`
+    : "";
 
-  return `${common} ${toolSurface.instructions({ agents, skills })}${artifactInstruction}${showChangesInstruction}`;
+  return `${common} ${toolSurface.instructions({ agents, skills })}${artifactInstruction}${showChangesInstruction}${upstreamInstruction}`;
 }
 
 function formatVisibleAgent(agent: {
@@ -1090,6 +1095,7 @@ export function createServer(
   const workspaces = new WorkspaceRegistry(config, workspaceStore);
   const reviewCheckpoints = createReviewCheckpointManager();
   const processSessions = new ProcessSessionManager();
+  const upstreamMcpManager = new UpstreamMcpManager(config.mcpServers, config.logging);
   const codeModeRegistry = config.experimentalCodeMode ? new CodeModeRegistry() : undefined;
   const codeModeExecutions = codeModeRegistry ? new CodeModeExecutions(codeModeRegistry, processSessions) : undefined;
   const toolActivities = new ToolActivityTracker();
@@ -1169,6 +1175,7 @@ export function createServer(
     );
 
     bind(adapter.registrationTarget);
+    await upstreamMcpManager.registerTools(adapter.registerJsonSchemaTool);
 
     return adapter.server;
   }, {
@@ -1360,6 +1367,7 @@ export function createServer(
           });
         }
 
+        await upstreamMcpManager.close();
         await codeModeExecutions?.shutdown();
         await toolActivities.waitForIdle();
         workspaceActivity.close();

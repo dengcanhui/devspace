@@ -14,9 +14,21 @@ export type McpRegistrationTarget = Pick<
   "registerTool" | "registerResource"
 >;
 
+export type JsonSchemaToolHandler = (
+  input: WireInput,
+  context: ServerContext,
+) => WireInput;
+
+export type JsonSchemaToolRegistrar = (
+  name: string,
+  definition: JsonObject,
+  handler: JsonSchemaToolHandler,
+) => void;
+
 export interface ModernMcpServerAdapter {
   server: McpServer;
   registrationTarget: McpRegistrationTarget;
+  registerJsonSchemaTool: JsonSchemaToolRegistrar;
 }
 
 type RegistrationReplay = (target: McpRegistrationTarget) => void;
@@ -36,6 +48,10 @@ export function createModernMcpServerAdapter(
   const server = new McpServer(serverInfo, options);
   const registerModernTool = unsafeNarrow<ModernRegisterTool>(server.registerTool.bind(server));
   const registerModernResource = unsafeNarrow<ModernRegisterResource>(server.registerResource.bind(server));
+
+  const registerJsonSchemaTool: JsonSchemaToolRegistrar = (name, definition, handler) => {
+    registerModernTool(name, definition, handler);
+  };
 
   const registrationTarget: McpRegistrationTarget = {
     // SAFETY: The surrounding checks or construction already match this type.
@@ -71,6 +87,7 @@ export function createModernMcpServerAdapter(
   return {
     server,
     registrationTarget,
+    registerJsonSchemaTool,
   };
 }
 

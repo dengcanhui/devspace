@@ -29,6 +29,7 @@ test("an empty config dir loads secure-by-default server config", (t) => {
   assert.deepEqual(defaults.allowedRoots, [process.cwd()]);
   assert.deepEqual(defaults.allowedHosts, ["localhost", "127.0.0.1", "::1"]);
   assert.equal(defaults.experimentalCodeMode, false);
+  assert.deepEqual(defaults.mcpServers, []);
   assert.equal(defaults.artifactsEnabled, false);
   assert.equal(defaults.subagents.enabled, false);
   assert.deepEqual(defaults.oauth.allowedResourceUrls, []);
@@ -150,6 +151,32 @@ test("a config file that omits subagents disables them for the server but not fo
   writeDevspaceConfig({ configVersion: 1 }, serverEnv);
   assert.equal(loadConfig(serverEnv).subagents.enabled, false);
   assert.equal(loadAgentConfig(serverEnv).subagents.enabled, true, "a config file that omits subagents stays unconfigured");
+});
+
+test("configured stdio MCP servers are loaded for the server", (t) => {
+  const { env } = serverConfigDir(t);
+  writeDevspaceConfig({
+    configVersion: 1,
+    mcp: {
+      servers: {
+        jadx: {
+          command: "python",
+          args: ["-u", "server.py"],
+          cwd: "~/tools/jadx-mcp",
+          env: { PYTHONUNBUFFERED: "1" },
+        },
+      },
+    },
+  }, env);
+
+  assert.deepEqual(loadConfig(env).mcpServers, [{
+    name: "jadx",
+    enabled: true,
+    command: "python",
+    args: ["-u", "server.py"],
+    cwd: "~/tools/jadx-mcp",
+    env: { PYTHONUNBUFFERED: "1" },
+  }]);
 });
 
 test("the server requires an OAuth owner token", (t) => {
