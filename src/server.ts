@@ -148,6 +148,7 @@ function serverInstructions(
   toolSurface: ToolSurface,
 ): string {
   const upstreamServers = config.mcpServers.filter((server) => server.enabled);
+
   const upstreamInstruction = upstreamServers.length > 0
     ? ` Upstream MCP tools are forwarded with names prefixed by ${upstreamServers.map((server) => `mcp_${server.name}_`).join(", ")}.`
     : "";
