@@ -28,6 +28,7 @@ import {
 import type { ToolSurfaceName } from "./tool-surfaces/index.js";
 import { SqliteWorkspaceStore } from "./workspace-store.js";
 import { WorkspaceRegistry } from "./workspaces.js";
+import { isBashRuntimeUnavailable } from "./test-support/bash.js";
 import { writeTestDevspaceConfig } from "./test-support/config.js";
 import {
   listActivityWorkspaces,
@@ -306,17 +307,16 @@ test("Codex process tools bound model-facing yield windows to 12 seconds", async
   }
 });
 
-test("Claude edit and bash tools accept snake_case runtime inputs", async (t) => {
+test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
   const context = await fixture(t, { surface: "claude", uiEnabled: false });
 
   const workspaceId = structuredContent(
-    await callOpen(context.client, context.project, "snake-case-claude"),
+    await callOpen(context.client, context.project, "snake-case-claude-edit"),
   ).workspace_id;
 
   assert.equal(isJsonString(workspaceId), true);
 
   await writeFile(join(context.project, "note.txt"), "before\n");
-  await mkdir(join(context.project, "nested"));
 
   const edited = await context.client.callTool({
     name: "edit",
@@ -328,16 +328,42 @@ test("Claude edit and bash tools accept snake_case runtime inputs", async (t) =>
   });
 
   assert.equal(edited.isError, undefined);
-  assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
 
-  const shell = structuredContent(await context.client.callTool({
+  assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
+});
+
+test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
+  const context = await fixture(t, { surface: "claude", uiEnabled: false });
+
+  const workspaceId = structuredContent(
+    await callOpen(context.client, context.project, "snake-case-claude-bash"),
+  ).workspace_id;
+
+  assert.equal(isJsonString(workspaceId), true);
+
+  await mkdir(join(context.project, "nested"));
+
+  const result = await context.client.callTool({
     name: "bash",
     arguments: {
       workspace_id: workspaceId,
       command: "pwd",
       working_directory: "nested",
     },
-  }));
+  });
+
+  const errorText = result.content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .join("\n");
+
+  if (isBashRuntimeUnavailable(errorText)) {
+    t.skip("A Bash-compatible shell is required for this integration test.");
+
+    return;
+  }
+
+  const shell = structuredContent(result);
 
   // SAFETY: The surrounding checks or construction already match this type.
   assert.match(shell.result as string, /nested/i);
