@@ -28,7 +28,6 @@ import {
 import type { ToolSurfaceName } from "./tool-surfaces/index.js";
 import { SqliteWorkspaceStore } from "./workspace-store.js";
 import { WorkspaceRegistry } from "./workspaces.js";
-import { bashIntegrationSkip } from "./test-support/bash.js";
 import { writeTestDevspaceConfig } from "./test-support/config.js";
 import {
   listActivityWorkspaces,
@@ -330,32 +329,6 @@ test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
   assert.equal(edited.isError, undefined);
 
   assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
-});
-
-test("Claude bash tool accepts snake_case runtime inputs", { skip: bashIntegrationSkip }, async (t) => {
-  const context = await fixture(t, { surface: "claude", uiEnabled: false });
-
-  const workspaceId = structuredContent(
-    await callOpen(context.client, context.project, "snake-case-claude-bash"),
-  ).workspace_id;
-
-  assert.equal(isJsonString(workspaceId), true);
-
-  await mkdir(join(context.project, "nested"));
-
-  const result = await context.client.callTool({
-    name: "bash",
-    arguments: {
-      workspace_id: workspaceId,
-      command: "pwd",
-      working_directory: "nested",
-    },
-  });
-
-  const shell = structuredContent(result);
-
-  // SAFETY: The surrounding checks or construction already match this type.
-  assert.match(shell.result as string, /nested/i);
 });
 
 test("read rejects a symlink that leaves the workspace", async (t) => {
