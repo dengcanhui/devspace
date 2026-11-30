@@ -28,7 +28,7 @@ import {
 import type { ToolSurfaceName } from "./tool-surfaces/index.js";
 import { SqliteWorkspaceStore } from "./workspace-store.js";
 import { WorkspaceRegistry } from "./workspaces.js";
-import { isBashRuntimeUnavailable } from "./test-support/bash.js";
+import { bashIntegrationSkip } from "./test-support/bash.js";
 import { writeTestDevspaceConfig } from "./test-support/config.js";
 import {
   listActivityWorkspaces,
@@ -332,7 +332,7 @@ test("Claude edit tool accepts snake_case runtime inputs", async (t) => {
   assert.equal(await readFile(join(context.project, "note.txt"), "utf8"), "after\n");
 });
 
-test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
+test("Claude bash tool accepts snake_case runtime inputs", { skip: bashIntegrationSkip }, async () => {
   const context = await fixture(t, { surface: "claude", uiEnabled: false });
 
   const workspaceId = structuredContent(
@@ -351,17 +351,6 @@ test("Claude bash tool accepts snake_case runtime inputs", async (t) => {
       working_directory: "nested",
     },
   });
-
-  const errorText = result.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("\n");
-
-  if (isBashRuntimeUnavailable(errorText)) {
-    t.skip("A Bash-compatible shell is required for this integration test.");
-
-    return;
-  }
 
   const shell = structuredContent(result);
 
